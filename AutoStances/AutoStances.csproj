@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>shwng.AutoStances</AssemblyName>
+    <RootNamespace>AutoStances</RootNamespace>
+    <Version>1.0.0</Version>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- ScriptEngine reads the DLL with ReadSymbols=true and crashes without symbols; embedding them
+         also gives line numbers in stack traces. -->
+    <DebugType>embedded</DebugType>
+
+    <!-- Tarkov install. Override with: dotnet build -p:GameDir="X:\path\to\EFT" -->
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\..</GameDir>
+    <ManagedDir>$(GameDir)\EscapeFromTarkov_Data\Managed</ManagedDir>
+    <BepInExDir>$(GameDir)\BepInEx</BepInExDir>
+    <PluginDir>$(BepInExDir)\plugins</PluginDir>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+
+    <!-- Where Release builds go:
+         scripts (default) = BepInEx\scripts, hot-reloaded by ScriptEngine while the game runs
+         plugins           = BepInEx\plugins, normal install (use for the final/shared version)
+         Only one copy may exist, so the other folder's copy is deleted. -->
+    <DeployMode Condition="'$(DeployMode)' == ''">scripts</DeployMode>
+    <ScriptsDir>$(BepInExDir)\scripts</ScriptsDir>
+    <DeployDir Condition="'$(DeployMode)' == 'plugins'">$(PluginDir)\AutoStances</DeployDir>
+    <DeployDir Condition="'$(DeployMode)' != 'plugins'">$(ScriptsDir)</DeployDir>
+    <OtherDir Condition="'$(DeployMode)' == 'plugins'">$(ScriptsDir)</OtherDir>
+    <OtherDir Condition="'$(DeployMode)' != 'plugins'">$(PluginDir)\AutoStances</OtherDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(BepInExDir)\core\BepInEx.dll" Private="False" />
+    <Reference Include="0Harmony" HintPath="$(BepInExDir)\core\0Harmony.dll" Private="False" />
+    <Reference Include="spt-reflection" HintPath="$(PluginDir)\spt\spt-reflection.dll" Private="False" />
+
+    <Reference Include="Assembly-CSharp" HintPath="$(ManagedDir)\Assembly-CSharp.dll" Private="False" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(ManagedDir)/Newtonsoft.Json.dll" Private="False" />
+    <Reference Include="ItemComponent.Types" HintPath="$(ManagedDir)/ItemComponent.Types.dll" Private="False" />
+    <Reference Include="DissonanceVoip" HintPath="$(ManagedDir)/DissonanceVoip.dll" Private="False" />
+    <Reference Include="Comfort" HintPath="$(ManagedDir)\Comfort.dll" Private="False" />
+    <Reference Include="Sirenix.Serialization" HintPath="$(ManagedDir)\Sirenix.Serialization.dll" Private="False" />
+    <Reference Include="AnimationSystem.Types" HintPath="$(ManagedDir)\AnimationSystem.Types.dll" Private="False" />
+    <Reference Include="UnityEngine" HintPath="$(ManagedDir)\UnityEngine.dll" Private="False" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="False" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(ManagedDir)\UnityEngine.AnimationModule.dll" Private="False" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(ManagedDir)\UnityEngine.PhysicsModule.dll" Private="False" />
+  </ItemGroup>
+
+  <!-- Release build copies the DLL into the game (see DeployMode above) -->
+  <Target Name="DeployToBepInEx" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(DeployToGame)' == 'true'">
+    <MakeDir Directories="$(DeployDir)" />
+    <!-- Only one copy may be installed: remove the other location's copy and any old copy in plugins root. -->
+    <Delete Files="$(OtherDir)\$(TargetFileName);$(PluginDir)\$(TargetFileName)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
+    <Message Importance="high" Text="Deployed $(TargetFileName) -> $(DeployDir)" />
+  </Target>
+
+  <!-- Release package: dotnet build -c Release -p:Pack=true -p:DeployToGame=false
+       -> dist\AutoStances-<version>.zip containing BepInEx\plugins\AutoStances\ (DLL + README). -->
+  <Target Name="PackRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(Pack)' == 'true'">
+    <PropertyGroup>
+      <StageDir>$(MSBuildThisFileDirectory)dist\stage</StageDir>
+      <ZipFile>$(MSBuildThisFileDirectory)dist\AutoStances-$(Version).zip</ZipFile>
+    </PropertyGroup>
+    <RemoveDir Directories="$(StageDir)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)README.md" DestinationFolder="$(StageDir)\BepInEx\plugins\AutoStances" />
+    <Delete Files="$(ZipFile)" />
+    <ZipDirectory SourceDirectory="$(StageDir)" DestinationFile="$(ZipFile)" />
+    <RemoveDir Directories="$(StageDir)" />
+    <Message Importance="high" Text="Packed $(ZipFile)" />
+  </Target>
+</Project>

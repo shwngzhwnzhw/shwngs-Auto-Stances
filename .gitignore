@@ -1,0 +1,14 @@
+# Whitelist: only the mod and its tests are published.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/AutoStances/
+!/AutoStances.Tests/
+
+bin/
+obj/
+dist/
+/AutoStances/presets/
+*.user
+.vs/

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline test harness: runs pure-logic code (spring math, reflection lookups) without starting Tarkov. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <GameDir>$(MSBuildThisFileDirectory)..\..</GameDir>
+    <ManagedDir>$(GameDir)\EscapeFromTarkov_Data\Managed</ManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\AutoStances\DampedSpring.cs" Link="DampedSpring.cs" />
+    <Compile Include="..\AutoStances\SpaceScore.cs" Link="SpaceScore.cs" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" />
+    <Reference Include="Assembly-CSharp" HintPath="$(ManagedDir)\Assembly-CSharp.dll" Private="False" />
+  </ItemGroup>
+</Project>
