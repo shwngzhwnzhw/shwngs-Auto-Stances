@@ -60,14 +60,14 @@
   </Target>
 
   <!-- Release package: dotnet build -c Release -p:Pack=true -p:DeployToGame=false
-       -> dist\AutoStances-<version>.zip containing BepInEx\plugins\AutoStances\ (DLL + README). -->
+       -> dist\AutoStances-<version>.zip containing BepInEx\plugins\AutoStances\ (DLL only: the mod site allows nothing else in the zip). -->
   <Target Name="PackRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(Pack)' == 'true'">
     <PropertyGroup>
       <StageDir>$(MSBuildThisFileDirectory)dist\stage</StageDir>
       <ZipFile>$(MSBuildThisFileDirectory)dist\AutoStances-$(Version).zip</ZipFile>
     </PropertyGroup>
     <RemoveDir Directories="$(StageDir)" />
-    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)README.md" DestinationFolder="$(StageDir)\BepInEx\plugins\AutoStances" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(StageDir)\BepInEx\plugins\AutoStances" />
     <Delete Files="$(ZipFile)" />
     <ZipDirectory SourceDirectory="$(StageDir)" DestinationFile="$(ZipFile)" />
     <RemoveDir Directories="$(StageDir)" />
