@@ -20,3 +20,7 @@ Offline tests (no game needed):
 ```powershell
 dotnet run --project AutoStances.Tests
 ```
+
+## License
+
+[CC BY-NC 4.0](LICENSE): free to share and adapt with credit, no commercial use.

@@ -48,3 +48,7 @@ Transition curves (the path the weapon takes between stances) are in `BepInEx\co
 
 - Stance system, camera offset, compact sprint and FOV range carry on from the author's earlier mod (FpsCameraStances).
 - Closed-form damped spring after Ryan Juckett, "Damped Springs" (2008).
+
+## License
+
+CC BY-NC 4.0: free to share and adapt with credit, no commercial use. Full text: https://creativecommons.org/licenses/by-nc/4.0/
