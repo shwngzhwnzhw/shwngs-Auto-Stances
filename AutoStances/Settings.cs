@@ -216,7 +216,7 @@ public static class Settings
 
         // ---------- ADS ----------
         AdsWeaponToCamera = Bool(cfg, SecAds, "Weapon Comes To Camera", true, "On ADS the weapon is brought up to the eye instead of the camera moving to the sight. Uses the ADS Position spring", ref o);
-        AdsTransitionSpeed = cfg.Bind(SecAds, "ADS Transition Speed", 1f, new ConfigDescription(
+        AdsTransitionSpeed = cfg.Bind(SecAds, "ADS Transition Speed", 1.5f, new ConfigDescription(
             "Speed of the whole move into AND out of ADS, keeping its shape: scales the ADS curves and ADS springs together (going out is further scaled by the advanced ADS Exit Speed). 2 = twice as fast, 0.5 = half speed",
             new AcceptableValueRange<float>(0.25f, 3f), BasicAttr(ref o)));
         AdsZoomAfterAds = Bool(cfg, SecAds, "Zoom After ADS", true, "Hold the game's sight zoom (FOV change) until our ADS move has arrived, then zoom", ref o);
@@ -254,7 +254,7 @@ public static class Settings
         AdsPosDamping = Float(cfg, SecSpring, "ADS Position Damping", 0.5f, 0.05f, 2f, "", ref o);
         AdsRotFrequency = Float(cfg, SecSpring, "ADS Rotation Frequency", 2f, 0.2f, 15f, "Hz", ref o);
         AdsRotDamping = Float(cfg, SecSpring, "ADS Rotation Damping", 0.5f, 0.05f, 2f, "", ref o);
-        WiggleAmount = cfg.Bind(SecSpring, "Wiggle Amount", 0.75f, new ConfigDescription(
+        WiggleAmount = cfg.Bind(SecSpring, "Wiggle Amount", 0.5f, new ConfigDescription(
             "How much the weapon bounces and settles, for stance changes and ADS in/out alike. 0 = no bounce (smooth, no overshoot, no kicks), 1 = the tuned values below, 2 = very springy (stronger kicks, less damping)",
             new AcceptableValueRange<float>(0f, 2f), BasicAttr(ref o)));
         WeaponWeightInfluence = Float(cfg, SecSpring, "Weapon Weight Influence", 1f, 0f, 1f, "0 = all weapons move the same. 1 = heavy/low-ergo weapons are fully slowed by the game's aiming speed", ref o);
@@ -278,7 +278,7 @@ public static class Settings
         Tucked = PoseConfig.Bind(cfg, SecTuck, ref o, pitch: 0f, yaw: 0f, roll: -8f, right: -0.04f, up: -0.02f, forward: -0.1f);
 
         // ---------- High ready sprint ----------
-        TacSprintEnabled = Bool(cfg, SecSprint, "Compact Sprint Animation", true, "Use the compact (tac sprint) animation while sprinting in high ready", ref o);
+        TacSprintEnabled = Bool(cfg, SecSprint, "Compact Sprint Animation", false, "Use the compact (tac sprint) animation while sprinting in high ready", ref o);
         TacSprintMaxWeight = Float(cfg, SecSprint, "Max Weapon Weight", 5.5f, 1f, 15f, "kg", ref o);
         TacSprintMaxLength = cfg.Bind(SecSprint, "Max Weapon Length", 6,
             new ConfigDescription("Inventory cells", new AcceptableValueRange<int>(1, 10), Attr(ref o)));

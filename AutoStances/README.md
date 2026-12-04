@@ -18,7 +18,7 @@ Rules are checked top to bottom, and the first match wins:
 |---|---|
 | Aiming (ADS) | Default (normal sights) |
 | Reloading, inspecting, checking the weapon, clearing a malfunction | High Ready |
-| Sprinting | High Ready, with a compact sprint animation for light, short weapons |
+| Sprinting | High Ready (optional compact sprint animation for light, short weapons, off by default) |
 | Firing from the hip | Canted, or Default if "Use Default Stance Too" is on. The first shot waits until the weapon is there |
 | Enemy close (20 m) and near the center of the screen | Canted |
 | Corridor, doorway or small room | Tucked (weapon pulled in to the body) |
@@ -38,7 +38,7 @@ Open the Configuration Manager (F12 in SPT):
 Shown by default:
 - **Use Default Stance Too**: lets the vanilla pose be used for hip fire (and with a light/laser on) instead of Canted.
 - **ADS Transition Speed**: speed of the whole move into ADS, keeping its shape.
-- **Wiggle Amount**: one slider for how much the weapon bounces on stance changes and going in/out of ADS. 0 = smooth, no bounce. 1 = default. 2 = very springy.
+- **Wiggle Amount**: one slider for how much the weapon bounces on stance changes and going in/out of ADS. 0 = smooth, no bounce. 0.5 = default. 2 = very springy.
 
 Everything else (stance poses, springs, ADS timing, sensors, camera/FOV) is under **Show advanced settings**, in its own category. All of it applies live.
 
@@ -47,7 +47,7 @@ Transition curves (the path the weapon takes between stances) are in `BepInEx\co
 ## Credits
 
 - Stance system, camera offset, compact sprint and FOV range carry on from the author's earlier mod (FpsCameraStances).
-- Closed-form damped spring after Ryan Juckett, "Damped Springs" (2008).
+- Closed-form (analytic) damped harmonic oscillator after Ryan Juckett, ["Damped Springs"](https://www.ryanjuckett.com/damped-springs/) (2012).
 
 ## License
 

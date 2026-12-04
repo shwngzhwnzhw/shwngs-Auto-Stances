@@ -4,13 +4,13 @@ using UnityEngine;
 namespace AutoStances;
 
 /// <summary>
-/// Cheap world checks for the stance rules. Each one runs a few times per second, not every frame,
-/// and uses at most two raycasts per run.
+/// Cheap world checks for the stance rules. They run on an interval, not every frame,
+/// and only raycast to enemies that are inside the screen circle.
 /// </summary>
 public static class Sensors
 {
     // ---------- Enemy in a screen circle within N meters ----------
-    private const float EnemyInterval = 0.2f;
+    private const float EnemyInterval = 0.05f; // pure math unless a bot is inside the circle
     private static float _nextEnemy;
     private static bool _enemy;
     public static float LastEnemyDistance { get; private set; }
@@ -32,7 +32,8 @@ public static class Sensors
         Vector3 eye = cam.position;
         Vector3 fwd = cam.forward;
 
-        // Pure math over the alive list: no raycasts yet. Keep the one closest to the screen center.
+        // Pure math first; a linecast only for a hostile bot closer to the screen center than the best visible one.
+        // (Checking only the closest one missed a visible enemy when another stood behind a wall nearer the center.)
         Player best = null;
         Vector3 bestPoint = default;
         float bestCos = minCos;
@@ -54,17 +55,16 @@ public static class Sensors
             if (Settings.EnemyOnlyHostile.Value && !IsHostile(p, me))
                 continue;
 
+            if (Settings.EnemyNeedsLineOfSight.Value &&
+                Physics.Linecast(eye, target, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore))
+                continue;
+
             best = p;
             bestPoint = target;
             bestCos = cos;
         }
 
         if (best == null)
-            return false;
-
-        // One linecast, only for the best candidate.
-        if (Settings.EnemyNeedsLineOfSight.Value &&
-            Physics.Linecast(eye, bestPoint, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore))
             return false;
 
         LastEnemyDistance = Vector3.Distance(eye, bestPoint);

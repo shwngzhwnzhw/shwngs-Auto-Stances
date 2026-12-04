@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace AutoStances;
 
-[BepInPlugin("shwng.autostances", "shwng's Auto Stances", "1.0.0")]
+[BepInPlugin("shwng.autostances", "shwng's Auto Stances", "1.0.1")]
 [BepInDependency("com.SPT.core")]
 public class Plugin : BaseUnityPlugin
 {

@@ -96,6 +96,8 @@ public static class StanceDirector
     private static float _weightScale = 1f;
     private static float _lastEnemyTime = -999f;
     private static float _lastTightTime = -999f;
+    private const float EnemyStanceHold = 0.05f; // seconds; replaces Min Stance Hold Time for a spotted enemy
+    private static bool _enemyNow; // this frame's stance comes from the enemy rule
     private static bool _busy; // this frame's stance comes from reload / inspect / malfunction
     private static float _lastShotTime = -999f;
     private static float _lastHipShotTime = -999f;
@@ -198,6 +200,7 @@ public static class StanceDirector
         if (firearm != null)
         {
             _busy = false;
+            _enemyNow = false;
             desired = Decide(player, pwa, aiming, now);
 
             // Light / laser on: no High or Low Ready (they would point the beam at the ceiling or floor).
@@ -227,7 +230,9 @@ public static class StanceDirector
             _candidate = desired;
             _candidateSince = now;
         }
-        if (desired != Current && (instant || now - _candidateSince >= Settings.MinStanceHoldTime.Value))
+        float hold = Settings.MinStanceHoldTime.Value;
+        if (_enemyNow) hold = Mathf.Min(hold, EnemyStanceHold);
+        if (desired != Current && (instant || now - _candidateSince >= hold))
             ChangeStance(desired, firearm, aiming);
 
         // Aim start: dramatic ADS kick on the stance springs (X pitch, Y roll, Z yaw), every time you aim.
@@ -293,7 +298,10 @@ public static class StanceDirector
             if (cam != null && Sensors.IsEnemyAhead(player, cam, now))
                 _lastEnemyTime = now;
             if (now - _lastEnemyTime < Settings.EnemyHoldTime.Value)
+            {
+                _enemyNow = true;
                 return Stance.Canted;
+            }
         }
 
         // 6) Narrow corridor / doorway / small room: tucked (weapon pulled in to the body).
