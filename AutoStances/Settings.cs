@@ -85,7 +85,8 @@ public static class Settings
     public static ConfigEntry<PistolCantReplacement> PistolInsteadOfCanted;
     public static ConfigEntry<bool> CantOnlyTacSprintWeapons;
     public static ConfigEntry<float> BusyHold, HipFireHold, HipFireReadyAt, HipFireMaxDelay;
-    public static ConfigEntry<bool> HipFireFromStance;
+    public static ConfigEntry<bool> HipFireFromStance, FirstShotReadies;
+    public static ConfigEntry<float> FirstShotReadyHold;
     public static ConfigEntry<bool> CantedOnEnemy;
     public static ConfigEntry<float> EnemyDistance;
     public static ConfigEntry<float> EnemyConeAngle;
@@ -190,6 +191,8 @@ public static class Settings
         PistolInsteadOfCanted = Enum(cfg, SecAuto, "Pistols Instead Of Canted", PistolCantReplacement.Default, "Pistols never cant: wherever a rifle would go Canted (hip fire, enemy ahead), a pistol uses this stance instead", ref o);
         CantOnlyTacSprintWeapons = Bool(cfg, SecAuto, "Cant Only Compact Weapons", true, "Weapons that fail the compact sprint limits (High Ready Sprint section: weight, length, ergonomics) never cant: they use Default if 'Use Default Stance Too' is on, otherwise Tucked", ref o);
         HipFireHold = Float(cfg, SecAuto, "Hip Fire Hold", 1.5f, 0.1f, 10f, "Seconds canted stays after the last hip-fire shot", ref o);
+        FirstShotReadies = Bool(cfg, SecAuto, "First Shot Readies Weapon", true, "Pressing fire without aiming while in high/low ready or tucked doesn't shoot: it only brings the weapon into the hip-fire stance (Canted, Tucked or Default, whichever fits). The next press shoots", ref o);
+        FirstShotReadyHold = Float(cfg, SecAuto, "First Shot Ready Hold", 3f, 0.5f, 15f, "Seconds the weapon stays ready after that first press. After this, the next press readies it again", ref o);
         HipFireFromStance = Bool(cfg, SecAuto, "Cant Before First Hip Shot", true, "If you fire from the hip while in high/low ready, the shot waits until the weapon has moved into canted (normal transition), then fires", ref o);
         HipFireReadyAt = Float(cfg, SecAuto, "First Shot Ready At", 1f, 0.1f, 1f, "How far the move into canted (0-1) must be before the held shot goes", ref o);
         HipFireMaxDelay = Float(cfg, SecAuto, "First Shot Max Delay", 1.5f, 0.05f, 1.5f, "Seconds. The held shot goes after this no matter what", ref o);

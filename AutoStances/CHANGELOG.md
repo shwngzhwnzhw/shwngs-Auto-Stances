@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **First Shot Readies Weapon** (on by default, advanced settings): pressing fire without aiming while in High Ready, Low Ready or Tucked no longer shoots. It only brings the weapon into its hip-fire stance (Canted, Tucked or Default, whichever fits), and the next press shoots.
+  - The weapon stays ready for 3 seconds (*First Shot Ready Hold*).
+  - Aiming, or a weapon that is already canted because of an enemy ahead, shoots on the first press as before.
+
 ## 1.0.1
 
 ### Changed

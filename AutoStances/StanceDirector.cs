@@ -224,7 +224,7 @@ public static class StanceDirector
 
         // Hysteresis: auto stances must hold for a moment before they are used, so they don't flicker.
         // Aim changes and shots apply instantly.
-        bool instant = aiming != _wasAiming || now - _lastShotTime < 0.1f || HipFire.Requested || firearm == null;
+        bool instant = aiming != _wasAiming || now - _lastShotTime < 0.1f || HipFire.Requested || HipFire.JustReadied(now) || firearm == null;
         if (desired != _candidate)
         {
             _candidate = desired;
@@ -286,7 +286,7 @@ public static class StanceDirector
 
         // 4) Hip fire (shot without aiming): Canted, or Default if the player enabled it; held after the last shot
         if (Settings.CantedOnHipFire.Value &&
-            (HipFire.Requested || now - _lastHipShotTime < Settings.HipFireHold.Value))
+            (HipFire.Requested || HipFire.Readied(now) || now - _lastHipShotTime < Settings.HipFireHold.Value))
             return HipFireStance;
 
         Transform cam = pwa.HandsContainer.CameraTransform;

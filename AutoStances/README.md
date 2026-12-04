@@ -19,7 +19,7 @@ Rules are checked top to bottom, and the first match wins:
 | Aiming (ADS) | Default (normal sights) |
 | Reloading, inspecting, checking the weapon, clearing a malfunction | High Ready |
 | Sprinting | High Ready (optional compact sprint animation for light, short weapons, off by default) |
-| Firing from the hip | Canted, or Default if "Use Default Stance Too" is on. The first shot waits until the weapon is there |
+| Firing from the hip | Canted, or Default if "Use Default Stance Too" is on. The first press only readies the weapon, the next one fires (advanced: "First Shot Readies Weapon") |
 | Enemy close (20 m) and near the center of the screen | Canted |
 | Corridor, doorway or small room | Tucked (weapon pulled in to the body) |
 | Anything else | High Ready while moving, Low Ready while standing |

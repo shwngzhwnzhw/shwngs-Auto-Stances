@@ -11,6 +11,9 @@ namespace AutoStances;
 /// - Only the first shot of a burst is affected: once canted, presses go straight through.
 /// - A tap (press + release while held) is not lost: we press and release for it.
 /// - Never stuck: after Max Delay the shot goes anyway.
+///
+/// "First Shot Readies Weapon": a press from high/low ready (or tucked) doesn't fire at all, it only brings the
+/// weapon into the hip-fire stance. The next press fires. Never swallows two presses in a row.
 /// </summary>
 public static class HipFire
 {
@@ -21,7 +24,17 @@ public static class HipFire
     private static bool _releasedWhileHeld;
     private static int _releaseFrame = -1;
 
+    private static Player.FirearmController _readiedFor;
+    private static float _readiedAt = -999f;
+
     public static bool Holding => _heldSince >= 0f;
+
+    /// <summary>A press has readied the weapon: StanceDirector keeps the hip-fire stance for Ready Hold.</summary>
+    public static bool Readied(float now)
+        => now - _readiedAt < Settings.FirstShotReadyHold.Value && ReferenceEquals(_readiedFor, StanceDirector.MainFirearm);
+
+    /// <summary>Readied just now: that stance change skips the hold time, like a shot.</summary>
+    public static bool JustReadied(float now) => now - _readiedAt < 0.1f;
 
     /// <summary>The player wants to fire from the hip; StanceDirector reads this to go canted right away.</summary>
     public static bool Requested => Holding;
@@ -32,6 +45,8 @@ public static class HipFire
         _heldSince = -1f;
         _releasedWhileHeld = false;
         _releaseFrame = -1;
+        _readiedFor = null;
+        _readiedAt = -999f;
     }
 
     /// <summary>TriggerPatch prefix. Returns false to swallow the game's trigger call.</summary>
@@ -51,11 +66,22 @@ public static class HipFire
             return true;
         }
 
-        if (!Settings.HipFireFromStance.Value || !Settings.CantedOnHipFire.Value || Holding)
+        if (!Settings.CantedOnHipFire.Value || Holding)
             return !Holding;
 
         var pwa = StanceDirector.MainPwa;
         if (pwa == null || pwa.IsAiming)
+            return true;
+
+        float now = Time.time;
+        if (Settings.FirstShotReadies.Value && !Readied(now) && NeedsReadying() && !WeaponActivity.IsBusy(fc, now))
+        {
+            _readiedFor = fc;
+            _readiedAt = now;
+            return false; // this press only readies the weapon
+        }
+
+        if (!Settings.HipFireFromStance.Value)
             return true;
 
         if (IsCantedReady())
@@ -77,6 +103,9 @@ public static class HipFire
             _releaseFrame = -1;
             _heldFor = null;
         }
+
+        if (aiming)
+            _readiedAt = -999f;
 
         if (!Holding)
             return;
@@ -106,6 +135,13 @@ public static class HipFire
     private static bool IsCantedReady()
         => StanceDirector.Current == StanceDirector.HipFireStance &&
            CurveTransition.Progress >= Settings.HipFireReadyAt.Value;
+
+    /// <summary>High/low ready or tucked, and not already going to the hip-fire stance. Canted (enemy ahead) counts as ready.</summary>
+    private static bool NeedsReadying()
+    {
+        Stance s = StanceDirector.Current;
+        return (s == Stance.HighReady || s == Stance.LowReady || s == Stance.Tucked) && s != StanceDirector.HipFireStance;
+    }
 
     private static void Press(Player.FirearmController fc, bool pressed)
     {
