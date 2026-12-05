@@ -6,15 +6,6 @@ Automatic weapon stances for SPT 4.1.x. The weapon moves between **High Ready**,
 - **Download:** see [Releases](../../releases)
 - **Building and code layout:** [AutoStances/DEVELOPMENT.md](AutoStances/DEVELOPMENT.md)
 
-## Other mods in this repo
-
-Small tools by the same author, separate from Auto Stances (no releases, source only):
-
-- [DeepFriedHeadsets](DeepFriedHeadsets/README.md): live headset audio tuning in F12.
-- [AutoLight](AutoLight/README.md): picks laser-only or laser + flashlight from how dark the view is.
-- [ScavArena](ScavArena/README.md): scav waves, ambushers and a free cam for recording videos (offline).
-- [AimAssist](AimAssist/README.md): smooth aim assist for recording videos (offline).
-
 ## Building from source
 
 The project references the game's and SPT's DLLs, so it builds against an SPT install. Clone it two folders below the game folder (for example `<SPT>\dev\`), or pass the path:

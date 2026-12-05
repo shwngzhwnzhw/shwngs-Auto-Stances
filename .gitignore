@@ -1,4 +1,4 @@
-# Whitelist: only the mods and their tests are published.
+# Whitelist: only the mod and its tests are published.
 /*
 !/.gitignore
 !/.gitattributes
@@ -6,10 +6,6 @@
 !/LICENSE
 !/AutoStances/
 !/AutoStances.Tests/
-!/AimAssist/
-!/AutoLight/
-!/ScavArena/
-!/DeepFriedHeadsets/
 
 bin/
 obj/
