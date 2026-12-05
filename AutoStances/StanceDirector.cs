@@ -241,7 +241,7 @@ public static class StanceDirector
             // Kick scaled with ADS Transition Speed: stiffer springs need proportionally more velocity for the same swing.
             float k = Settings.AdsTransitionSpeed.Value * Settings.WiggleAmount.Value;
             _rotSpring.AddImpulse(new Vector3(Settings.AdsKickPitch.Value, Settings.AdsKickRoll.Value, Settings.AdsKickYaw.Value) * k);
-            _posSpring.AddImpulse(new Vector3(0f, Settings.AdsKickUp.Value, Settings.AdsKickForward.Value) * k);
+            _posSpring.AddImpulse(Settings.SpringPosition(0f, Settings.AdsKickUp.Value, Settings.AdsKickForward.Value) * k);
             _exitStartTime = -1f;
         }
 
@@ -252,7 +252,7 @@ public static class StanceDirector
             _exitStartAds = _adsSpring.Position.magnitude;
             float k = Settings.ExitSpeed * Settings.WiggleAmount.Value;
             _rotSpring.AddImpulse(new Vector3(Settings.AdsExitKickPitch.Value, Settings.AdsExitKickRoll.Value, Settings.AdsExitKickYaw.Value) * k);
-            _posSpring.AddImpulse(new Vector3(0f, Settings.AdsExitKickUp.Value, Settings.AdsExitKickForward.Value) * k);
+            _posSpring.AddImpulse(Settings.SpringPosition(0f, Settings.AdsExitKickUp.Value, Settings.AdsExitKickForward.Value) * k);
         }
 
         _wasAiming = aiming;
@@ -341,7 +341,7 @@ public static class StanceDirector
         {
             float w = Settings.WiggleAmount.Value;
             _rotSpring.AddImpulse(new Vector3(Settings.KickPitch.Value, Settings.KickRoll.Value, Settings.KickYaw.Value) * w);
-            _posSpring.AddImpulse(new Vector3(0f, 0f, Settings.KickForward.Value) * w);
+            _posSpring.AddImpulse(Settings.SpringPosition(0f, Settings.KickUp.Value, Settings.KickForward.Value) * w);
         }
 
         // The game already plays a rattle when you aim; only play ours for hip stance changes.

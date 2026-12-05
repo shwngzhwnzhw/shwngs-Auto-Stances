@@ -8,11 +8,12 @@ namespace AutoStances;
 /// in high/low ready (or still on its way into canted), the press is HELD, the stance goes to Canted through
 /// the normal curve + spring transition, and the press is released to the game once the weapon is there.
 ///
+/// - Only from high/low ready: in any other stance the press goes straight through.
 /// - Only the first shot of a burst is affected: once canted, presses go straight through.
 /// - A tap (press + release while held) is not lost: we press and release for it.
 /// - Never stuck: after Max Delay the shot goes anyway.
 ///
-/// "First Shot Readies Weapon": a press from high/low ready (or tucked) doesn't fire at all, it only brings the
+/// "First Shot Readies Weapon": a press from high/low ready doesn't fire at all, it only brings the
 /// weapon into the hip-fire stance. The next press fires. Never swallows two presses in a row.
 /// </summary>
 public static class HipFire
@@ -84,6 +85,11 @@ public static class HipFire
         if (!Settings.HipFireFromStance.Value)
             return true;
 
+        // Only a shot from high/low ready (or right after a press readied the weapon) waits for the stance.
+        // Tucked, Canted or Default: shoot right away.
+        if (!NeedsReadying() && !Readied(now))
+            return true;
+
         if (IsCantedReady())
             return true; // already canted: normal shot
 
@@ -136,11 +142,11 @@ public static class HipFire
         => StanceDirector.Current == StanceDirector.HipFireStance &&
            CurveTransition.Progress >= Settings.HipFireReadyAt.Value;
 
-    /// <summary>High/low ready or tucked, and not already going to the hip-fire stance. Canted (enemy ahead) counts as ready.</summary>
+    /// <summary>High or low ready. Tucked and Canted already count as ready: their first press shoots.</summary>
     private static bool NeedsReadying()
     {
         Stance s = StanceDirector.Current;
-        return (s == Stance.HighReady || s == Stance.LowReady || s == Stance.Tucked) && s != StanceDirector.HipFireStance;
+        return s == Stance.HighReady || s == Stance.LowReady;
     }
 
     private static void Press(Player.FirearmController fc, bool pressed)

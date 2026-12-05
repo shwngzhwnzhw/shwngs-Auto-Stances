@@ -3,9 +3,16 @@
 ## Unreleased
 
 ### Added
-- **First Shot Readies Weapon** (on by default, advanced settings): pressing fire without aiming while in High Ready, Low Ready or Tucked no longer shoots. It only brings the weapon into its hip-fire stance (Canted, Tucked or Default, whichever fits), and the next press shoots.
+- **First Shot Readies Weapon** (on by default, advanced settings): pressing fire without aiming while in High Ready or Low Ready no longer shoots. It only brings the weapon into its hip-fire stance (Canted, Tucked or Default, whichever fits), and the next press shoots.
   - The weapon stays ready for 3 seconds (*First Shot Ready Hold*).
-  - Aiming, or a weapon that is already canted because of an enemy ahead, shoots on the first press as before.
+  - In any other stance (Tucked, Canted, Default) or while aiming, the first press shoots right away, without waiting for the weapon to move.
+
+### Fixed
+- **Offset Up and Offset Forward now do what their names say.** Before, "Offset Up" moved the weapon toward or away from you and "Offset Forward" moved it up or down. The same was true for the ADS kicks and the `up` / `forward` curves in `shwng.autostances.curves.json`.
+  - Your settings and curves file are converted automatically on the first start: the weapon moves exactly as before, only the values move to the right slider.
+  - If you shared or copied values from an older version, swap them: new Up = old Forward, new Forward = minus old Up.
+  - Yaw and Roll descriptions now say which way + goes.
+  - Animation Event Kicks (off by default) now push in the direction their names say.
 
 ## 1.0.1
 

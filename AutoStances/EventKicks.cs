@@ -18,9 +18,9 @@ public static class EventKicks
         public string EventName;
         public ConfigEntry<float> Pitch, Yaw, Roll, Right, Up, Forward;
 
-        // HandsRotation spring axes: X = pitch, Y = roll, Z = yaw (see Settings.PoseConfig)
+        // Spring axes: see Settings.PoseConfig
         public Vector3 Rotation => new(Pitch.Value, Roll.Value, Yaw.Value);
-        public Vector3 Position => new(Right.Value, Up.Value, Forward.Value);
+        public Vector3 Position => Settings.SpringPosition(Right.Value, Up.Value, Forward.Value);
     }
 
     public static ConfigEntry<bool> Enabled;

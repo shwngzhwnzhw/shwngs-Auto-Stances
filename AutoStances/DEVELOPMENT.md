@@ -52,6 +52,18 @@ Covers spring FPS independence, the FOV clamp lookup, the tight-space scoring sc
 | `EventKicks.cs` | Optional spring kicks on weapon animation events |
 | `Patches/*` | Harmony patches (springs, ADS camera, FOV, trigger, animation events, inspect) |
 
+## Weapon offset axes
+
+From the decompiled `ProceduralWeaponAnimation` (`WeaponRootAnim.localPosition = HandsPosition.Get() + recoil`, rotation `Euler(x, 0, z) * Euler(0, y, 0)` in `WeaponRootAnim.parent` space):
+
+| Spring | X | Y | Z |
+|---|---|---|---|
+| `HandsRotation` | pitch, + = muzzle down | roll, + = top of the weapon right | yaw, + = muzzle right |
+| `HandsPosition` | + = right | + = **back** (toward the shooter) | + = **up** |
+
+- **Settings and curves:** use (pitch, yaw, roll) and (right, up, forward) with their plain meaning. `PoseConfig.Rotation` and `Settings.SpringPosition` convert to the spring order: `(right, -forward, up)`.
+- **Before 1.0.2:** "Up" drove spring Y and "Forward" drove spring Z. `Settings.MigratePositionAxes` (cfg without `Position Axes Version`) and `CurveTransition.MigrateAxes` (curves file without `"axes": 2`) convert old values once, keeping the motion.
+
 ## Performance notes
 
 - Config: `Settings.Bind` turns `SaveOnConfigSet` off (BepInEx would rewrite the whole file on every `Bind` and every change). `Plugin` saves 1 s after the last change and in `OnDestroy`. Don't call `Config.Save()` elsewhere.

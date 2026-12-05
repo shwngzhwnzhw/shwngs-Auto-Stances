@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -42,20 +43,22 @@ public sealed class PoseConfig
 {
     public ConfigEntry<float> Pitch, Yaw, Roll, Right, Up, Forward;
 
-    // HandsRotation spring axes (verified in game): X = pitch, Y = ROLL (cant), Z = YAW. Not the usual Unity order.
+    // Spring axes (decompiled ProceduralWeaponAnimation, see DEVELOPMENT.md):
+    // HandsRotation X = pitch (+ muzzle down), Y = ROLL (+ top of weapon right), Z = YAW (+ muzzle right).
+    // HandsPosition X = right, Y = BACK (toward the shooter), Z = UP. Not the usual Unity order.
     public Vector3 Rotation => new(Pitch.Value, Roll.Value, Yaw.Value);
-    public Vector3 Position => new(Right.Value, Up.Value, Forward.Value);
+    public Vector3 Position => Settings.SpringPosition(Right.Value, Up.Value, Forward.Value);
 
     public static PoseConfig Bind(ConfigFile cfg, string section, ref int order,
         float pitch, float yaw, float roll, float right, float up, float forward)
     {
         var p = new PoseConfig();
         p.Pitch = Settings.Float(cfg, section, "Pitch", pitch, -60f, 60f, "Degrees. + = muzzle down, - = muzzle up", ref order);
-        p.Yaw = Settings.Float(cfg, section, "Yaw", yaw, -60f, 60f, "Degrees. Turn left/right", ref order);
-        p.Roll = Settings.Float(cfg, section, "Roll", roll, -90f, 90f, "Degrees. Weapon cant", ref order);
+        p.Yaw = Settings.Float(cfg, section, "Yaw", yaw, -60f, 60f, "Degrees. + = muzzle right, - = muzzle left", ref order);
+        p.Roll = Settings.Float(cfg, section, "Roll", roll, -90f, 90f, "Degrees. Weapon cant. + = top of the weapon tilts right, - = left", ref order);
         p.Right = Settings.Float(cfg, section, "Offset Right", right, -0.3f, 0.3f, "Meters. + = right", ref order);
-        p.Up = Settings.Float(cfg, section, "Offset Up", up, -0.3f, 0.3f, "Meters. + = up", ref order);
-        p.Forward = Settings.Float(cfg, section, "Offset Forward", forward, -0.3f, 0.3f, "Meters. + = forward", ref order);
+        p.Up = Settings.Float(cfg, section, "Offset Up", up, -0.3f, 0.3f, "Meters. + = up, - = down", ref order);
+        p.Forward = Settings.Float(cfg, section, "Offset Forward", forward, -0.3f, 0.3f, "Meters. + = forward (away from you), - = back (toward you)", ref order);
         return p;
     }
 }
@@ -130,7 +133,7 @@ public static class Settings
     public static ConfigEntry<float> AdsPosFrequency, AdsPosDamping, AdsRotFrequency, AdsRotDamping;
     public static ConfigEntry<float> WeaponWeightInfluence;
     public static ConfigEntry<float> WiggleAmount;
-    public static ConfigEntry<float> KickPitch, KickYaw, KickRoll, KickForward;
+    public static ConfigEntry<float> KickPitch, KickYaw, KickRoll, KickUp, KickForward;
     public static ConfigEntry<float> StanceSoundVolume;
 
     // Curves
@@ -161,17 +164,63 @@ public static class Settings
     /// So it is switched off for good: one Save after binding, and Plugin saves changes ~1 s after the
     /// last one (and when the plugin is destroyed).
     /// </summary>
+    /// <summary>
+    /// Settings / kicks (right, up, forward) -> HandsPosition spring vector, whose axes are
+    /// X = right, Y = back (toward the shooter), Z = up.
+    /// </summary>
+    public static Vector3 SpringPosition(float right, float up, float forward) => new(right, -forward, up);
+
+    public static ConfigEntry<int> PositionAxesVersion;
+
     public static void Bind(ConfigFile cfg)
     {
         cfg.SaveOnConfigSet = false;
         try
         {
+            // Before 1.0.2 "Offset Up" drove the back/forward axis and "Offset Forward" the up/down axis.
+            // An existing file without the version key holds values in that old meaning.
+            bool oldAxes = false;
+            try
+            {
+                string path = cfg.ConfigFilePath;
+                if (File.Exists(path))
+                {
+                    string text = File.ReadAllText(path);
+                    oldAxes = text.Contains("Offset Forward") && !text.Contains("Position Axes Version");
+                }
+            }
+            catch (Exception) { }
+
             BindAll(cfg);
+            PositionAxesVersion = cfg.Bind(SecDebug, "Position Axes Version", 2, new ConfigDescription(
+                "Internal: format of the Up / Forward settings. Do not change", null,
+                new ConfigurationManagerAttributes { Browsable = false, IsAdvanced = true }));
+            if (oldAxes)
+                MigratePositionAxes();
         }
         finally
         {
             cfg.Save();
         }
+    }
+
+    /// <summary>Old (Up, Forward) = (back, up) -> new (Up, Forward) = (up, forward). The motion stays the same.</summary>
+    private static void MigratePositionAxes()
+    {
+        static void Swap(ConfigEntry<float> up, ConfigEntry<float> forward)
+        {
+            float oldUp = up.Value, oldForward = forward.Value;
+            up.Value = oldForward;
+            forward.Value = -oldUp;
+        }
+        foreach (var pose in new[] { HighReady, LowReady, Canted, Tucked })
+            Swap(pose.Up, pose.Forward);
+        Swap(AdsKickUp, AdsKickForward);
+        Swap(AdsExitKickUp, AdsExitKickForward);
+        KickUp.Value = KickForward.Value; // the old "Forward" stance kick pushed up
+        KickForward.Value = 0f;
+        PositionAxesVersion.Value = 2;
+        Plugin.Log.LogInfo("Settings: Offset Up / Forward and kick Up / Forward converted to the corrected axes (same motion)");
     }
 
     private static void BindAll(ConfigFile cfg)
@@ -191,7 +240,7 @@ public static class Settings
         PistolInsteadOfCanted = Enum(cfg, SecAuto, "Pistols Instead Of Canted", PistolCantReplacement.Default, "Pistols never cant: wherever a rifle would go Canted (hip fire, enemy ahead), a pistol uses this stance instead", ref o);
         CantOnlyTacSprintWeapons = Bool(cfg, SecAuto, "Cant Only Compact Weapons", true, "Weapons that fail the compact sprint limits (High Ready Sprint section: weight, length, ergonomics) never cant: they use Default if 'Use Default Stance Too' is on, otherwise Tucked", ref o);
         HipFireHold = Float(cfg, SecAuto, "Hip Fire Hold", 1.5f, 0.1f, 10f, "Seconds canted stays after the last hip-fire shot", ref o);
-        FirstShotReadies = Bool(cfg, SecAuto, "First Shot Readies Weapon", true, "Pressing fire without aiming while in high/low ready or tucked doesn't shoot: it only brings the weapon into the hip-fire stance (Canted, Tucked or Default, whichever fits). The next press shoots", ref o);
+        FirstShotReadies = Bool(cfg, SecAuto, "First Shot Readies Weapon", true, "Pressing fire without aiming while in high/low ready doesn't shoot: it only brings the weapon into the hip-fire stance (Canted, Tucked or Default, whichever fits). The next press shoots", ref o);
         FirstShotReadyHold = Float(cfg, SecAuto, "First Shot Ready Hold", 3f, 0.5f, 15f, "Seconds the weapon stays ready after that first press. After this, the next press readies it again", ref o);
         HipFireFromStance = Bool(cfg, SecAuto, "Cant Before First Hip Shot", true, "If you fire from the hip while in high/low ready, the shot waits until the weapon has moved into canted (normal transition), then fires", ref o);
         HipFireReadyAt = Float(cfg, SecAuto, "First Shot Ready At", 1f, 0.1f, 1f, "How far the move into canted (0-1) must be before the held shot goes", ref o);
@@ -232,8 +281,8 @@ public static class Settings
         AdsExitKickPitch = Float(cfg, SecAds, "ADS Exit Kick Pitch", 20f, -300f, 300f, "deg/s added when you stop aiming (+ = muzzle down)", ref o);
         AdsExitKickYaw = Float(cfg, SecAds, "ADS Exit Kick Yaw", -10f, -300f, 300f, "deg/s", ref o);
         AdsExitKickRoll = Float(cfg, SecAds, "ADS Exit Kick Roll", 15f, -300f, 300f, "deg/s", ref o);
-        AdsExitKickUp = Float(cfg, SecAds, "ADS Exit Kick Up", -0.03f, -1f, 1f, "m/s", ref o);
-        AdsExitKickForward = Float(cfg, SecAds, "ADS Exit Kick Forward", -0.12f, -1f, 1f, "m/s", ref o);
+        AdsExitKickUp = Float(cfg, SecAds, "ADS Exit Kick Up", -0.12f, -1f, 1f, "m/s. + = up", ref o);
+        AdsExitKickForward = Float(cfg, SecAds, "ADS Exit Kick Forward", 0.03f, -1f, 1f, "m/s. + = away from you", ref o);
         AdsWeaponShare = Float(cfg, SecAds, "Weapon Share", 1f, 0f, 1f, "1 = only the weapon moves, 0 = vanilla (only the camera moves), in between = both meet", ref o);
         AdsWaitForStance = Bool(cfg, SecAds, "Reset Stance Before ADS", true, "ADS camera/weapon move is coupled to the stance springs: it advances exactly as far as the stance has come back, so the weapon goes straight from the stance into the sight", ref o);
         AdsGateRotation = Float(cfg, SecAds, "Reset Done Rotation", 3f, 0.5f, 20f, "Degrees. Stance rotation left below this counts as reset (ADS fully engaged)", ref o);
@@ -242,8 +291,8 @@ public static class Settings
         AdsKickPitch = Float(cfg, SecAds, "ADS Kick Pitch", -35f, -300f, 300f, "deg/s added to the rotation spring when you start aiming (+ = muzzle down). 0 on all = no kick", ref o);
         AdsKickYaw = Float(cfg, SecAds, "ADS Kick Yaw", 20f, -300f, 300f, "deg/s", ref o);
         AdsKickRoll = Float(cfg, SecAds, "ADS Kick Roll", -25f, -300f, 300f, "deg/s", ref o);
-        AdsKickUp = Float(cfg, SecAds, "ADS Kick Up", 0.05f, -1f, 1f, "m/s added to the position spring", ref o);
-        AdsKickForward = Float(cfg, SecAds, "ADS Kick Forward", -0.2f, -1f, 1f, "m/s", ref o);
+        AdsKickUp = Float(cfg, SecAds, "ADS Kick Up", -0.2f, -1f, 1f, "m/s added to the position spring. + = up", ref o);
+        AdsKickForward = Float(cfg, SecAds, "ADS Kick Forward", -0.05f, -1f, 1f, "m/s. + = away from you", ref o);
 
         // ---------- Debug ----------
         LogPerformance = Bool(cfg, SecDebug, "Log Performance", false, "Measure this mod's per-frame cost and write the average / worst microseconds to BepInEx/LogOutput.log every 10 seconds. Leave off unless you are investigating performance", ref o);
@@ -264,7 +313,8 @@ public static class Settings
         KickPitch = Float(cfg, SecSpring, "Stance Change Kick Pitch", 0f, -200f, 200f, "deg/s added to the rotation spring when the stance changes", ref o);
         KickYaw = Float(cfg, SecSpring, "Stance Change Kick Yaw", 0f, -200f, 200f, "deg/s", ref o);
         KickRoll = Float(cfg, SecSpring, "Stance Change Kick Roll", 0f, -200f, 200f, "deg/s", ref o);
-        KickForward = Float(cfg, SecSpring, "Stance Change Kick Forward", 0f, -1f, 1f, "m/s added to the position spring", ref o);
+        KickUp = Float(cfg, SecSpring, "Stance Change Kick Up", 0f, -1f, 1f, "m/s added to the position spring. + = up", ref o);
+        KickForward = Float(cfg, SecSpring, "Stance Change Kick Forward", 0f, -1f, 1f, "m/s. + = away from you", ref o);
         StanceSoundVolume = Float(cfg, SecSpring, "Stance Change Sound Volume", 2f, 0f, 2f, "Weapon rattle on stance change. 0 = off", ref o);
 
         // ---------- Transition curves ----------
@@ -274,11 +324,11 @@ public static class Settings
         CurveAdsDurationScale = Float(cfg, SecCurves, "ADS Duration Scale", 1f, 0.1f, 2f, "Extra multiplier for going into ADS when the curves file has no '...>Aim' or 'Aim' curve for it (authored ADS curves keep their own duration)", ref o);
 
         // ---------- Poses ----------
-        HighReady = PoseConfig.Bind(cfg, SecHigh, ref o, pitch: -30f, yaw: 0f, roll: -5f, right: 0f, up: 0f, forward: -0.2049296f);
-        LowReady = PoseConfig.Bind(cfg, SecLow, ref o, pitch: 25f, yaw: -10f, roll: 0f, right: 0f, up: -0.03f, forward: -0.02f);
+        HighReady = PoseConfig.Bind(cfg, SecHigh, ref o, pitch: -30f, yaw: 0f, roll: -5f, right: 0f, up: -0.2049296f, forward: 0f);
+        LowReady = PoseConfig.Bind(cfg, SecLow, ref o, pitch: 25f, yaw: -10f, roll: 0f, right: 0f, up: -0.02f, forward: 0.03f);
         Canted = PoseConfig.Bind(cfg, SecCant, ref o, pitch: 0f, yaw: 0f, roll: -60f, right: -0.0554f, up: 0f, forward: 0f);
-        // Tucked: weapon pulled back toward the chest, muzzle slightly up and turned in, for moving through tight spaces.
-        Tucked = PoseConfig.Bind(cfg, SecTuck, ref o, pitch: 0f, yaw: 0f, roll: -8f, right: -0.04f, up: -0.02f, forward: -0.1f);
+        // Tucked: weapon lowered and slightly canted and moved left, for moving through tight spaces.
+        Tucked = PoseConfig.Bind(cfg, SecTuck, ref o, pitch: 0f, yaw: 0f, roll: -8f, right: -0.04f, up: -0.1f, forward: 0.02f);
 
         // ---------- High ready sprint ----------
         TacSprintEnabled = Bool(cfg, SecSprint, "Compact Sprint Animation", false, "Use the compact (tac sprint) animation while sprinting in high ready", ref o);

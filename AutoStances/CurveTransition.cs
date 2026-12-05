@@ -142,15 +142,16 @@ public static class CurveTransition
             _t = Mathf.Min(1f, _t + dt / _duration * rate);
             float arc = Settings.CurveArcStrength.Value;
 
-            // Spring axis order: rotation (pitch, roll, yaw), position (right, up, forward)
+            // Spring axis order: rotation (pitch, roll, yaw), position (right, BACK, up); see Settings.PoseConfig.
+            // The "forward" curve drives the back axis, so its arc (meters, + = away) is negated; blends are shares.
             rot = new Vector3(
                 Axis(0, _fromRot.x, toRot.x, arc),
                 Axis(2, _fromRot.y, toRot.y, arc),
                 Axis(1, _fromRot.z, toRot.z, arc));
             pos = new Vector3(
                 Axis(3, _fromPos.x, toPos.x, arc),
-                Axis(4, _fromPos.y, toPos.y, arc),
-                Axis(5, _fromPos.z, toPos.z, arc));
+                Axis(5, _fromPos.y, toPos.y, -arc),
+                Axis(4, _fromPos.z, toPos.z, arc));
         }
 
         _lastRot = rot;
@@ -190,6 +191,16 @@ public static class CurveTransition
             if (userTransitions == null)
                 return;
 
+            bool migrated = false;
+            if ((int?)user["axes"] != 2)
+            {
+                foreach (var prop in userTransitions.Properties())
+                    if (prop.Value is JObject t)
+                        MigrateAxes(t);
+                user["axes"] = 2;
+                migrated = true;
+            }
+
             var added = new List<string>();
             foreach (var prop in defaults.Properties())
             {
@@ -199,15 +210,51 @@ public static class CurveTransition
                 added.Add(prop.Name);
             }
             user["_help"] = JObject.Parse(DefaultJson)["_help"];
-            if (added.Count > 0)
+            if (migrated)
+                Plugin.Log.LogInfo("Curves file: up / forward converted to the corrected axes (same motion)");
+            if (added.Count > 0 || migrated)
             {
                 File.WriteAllText(_path, user.ToString(Newtonsoft.Json.Formatting.Indented));
-                Plugin.Log.LogInfo($"Curves file: added new default transitions {string.Join(", ", added)}");
+                if (added.Count > 0)
+                    Plugin.Log.LogInfo($"Curves file: added new default transitions {string.Join(", ", added)}");
             }
         }
         catch (Exception e)
         {
             Plugin.Log.LogWarning($"Curves file merge skipped: {e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Before 1.0.2 "up" drove the back/forward axis (+ = toward you) and "forward" the up/down axis (+ = up).
+    /// Swap them so each name means what it says; the old "up" arc becomes a "forward" arc with the sign flipped.
+    /// </summary>
+    private static void MigrateAxes(JObject transition)
+    {
+        if (transition["blend"] is JObject blend)
+            Swap(blend, false);
+        if (transition["arc"] is JObject arc)
+            Swap(arc, true);
+
+        static void Swap(JObject axes, bool negateNewForward)
+        {
+            JToken up = axes["up"], forward = axes["forward"];
+            axes.Remove("up");
+            axes.Remove("forward");
+            if (forward != null)
+                axes["up"] = forward;
+            if (up != null)
+                axes["forward"] = negateNewForward ? Negate(up) : up;
+        }
+
+        static JToken Negate(JToken curve)
+        {
+            if (curve is not JArray keys)
+                return curve;
+            var result = new JArray();
+            foreach (var k in keys)
+                result.Add(new JArray(k[0], -(float)k[1]));
+            return result;
         }
     }
 
@@ -284,17 +331,18 @@ public static class CurveTransition
 
     // Our own starting curves. blend: 0..1 share of the way to the new pose. arc: degrees / meters added mid-way.
     private const string DefaultJson = @"{
-  ""_help"": ""Stance transition curves. Each key is [time 0-1, value]. blend = share of the way from the old pose to the new one (0..1, may overshoot). arc = extra offset during the move, should be 0 at time 0 and 1 (pitch/yaw/roll in degrees, right/up/forward in meters; + pitch = muzzle down). Missing axis: blend = smooth 0->1, arc = none. Keys: 'HighReady' = into a stance from anywhere, 'HighReady>LowReady' = that exact pair, 'HighReady>Aim' = from a stance into ADS, 'Aim' = into ADS from anywhere, 'Aim>HighReady' = leaving ADS. The most specific key wins. ads (only for ...>Aim) = how far the ADS camera/weapon move has engaged over the transition (0..1); it never runs ahead of the weapon. Save the file and it reloads in game within a few seconds."",
+  ""_help"": ""Stance transition curves. Each key is [time 0-1, value]. blend = share of the way from the old pose to the new one (0..1, may overshoot). arc = extra offset during the move, should be 0 at time 0 and 1 (pitch/yaw/roll in degrees, right/up/forward in meters; + pitch = muzzle down, + yaw = muzzle right, + roll = top of the weapon right, + right = right, + up = up, + forward = away from you). Missing axis: blend = smooth 0->1, arc = none. Keys: 'HighReady' = into a stance from anywhere, 'HighReady>LowReady' = that exact pair, 'HighReady>Aim' = from a stance into ADS, 'Aim' = into ADS from anywhere, 'Aim>HighReady' = leaving ADS. The most specific key wins. ads (only for ...>Aim) = how far the ADS camera/weapon move has engaged over the transition (0..1); it never runs ahead of the weapon. Save the file and it reloads in game within a few seconds."",
+  ""axes"": 2,
   ""transitions"": {
     ""HighReady"": {
       ""duration"": 0.4,
       ""blend"": {
         ""pitch"":   [[0, 0], [0.3, 0.15], [0.75, 0.95], [1, 1]],
-        ""up"":      [[0, 0], [0.45, 0.7], [1, 1]],
-        ""forward"": [[0, 0], [0.5, 0.8], [1, 1]]
+        ""forward"": [[0, 0], [0.45, 0.7], [1, 1]],
+        ""up"":      [[0, 0], [0.5, 0.8], [1, 1]]
       },
       ""arc"": {
-        ""forward"": [[0, 0], [0.35, -0.03], [1, 0]],
+        ""up"":      [[0, 0], [0.35, -0.03], [1, 0]],
         ""roll"":    [[0, 0], [0.4, 6], [1, 0]]
       }
     },
@@ -304,7 +352,7 @@ public static class CurveTransition
         ""pitch"": [[0, 0], [0.4, 0.55], [0.8, 1.04], [1, 1]]
       },
       ""arc"": {
-        ""up"":   [[0, 0], [0.5, -0.015], [1, 0]],
+        ""forward"": [[0, 0], [0.5, 0.015], [1, 0]],
         ""roll"": [[0, 0], [0.45, -5], [1, 0]]
       }
     },
@@ -322,18 +370,18 @@ public static class CurveTransition
       ""duration"": 0.3,
       ""arc"": {
         ""pitch"":   [[0, 0], [0.4, -4], [1, 0]],
-        ""forward"": [[0, 0], [0.5, 0.02], [1, 0]]
+        ""up"":      [[0, 0], [0.5, 0.02], [1, 0]]
       }
     },
     ""HighReady>Aim"": {
       ""duration"": 0.6,
       ""blend"": {
         ""pitch"":   [[0, 0], [0.3, 0.2], [0.7, 0.92], [1, 1]],
-        ""up"":      [[0, 0], [0.5, 0.65], [1, 1]],
-        ""forward"": [[0, 0], [0.35, 0.55], [1, 1]]
+        ""forward"": [[0, 0], [0.5, 0.65], [1, 1]],
+        ""up"":      [[0, 0], [0.35, 0.55], [1, 1]]
       },
       ""arc"": {
-        ""forward"": [[0, 0], [0.35, -0.045], [0.75, 0.008], [1, 0]],
+        ""up"":      [[0, 0], [0.35, -0.045], [0.75, 0.008], [1, 0]],
         ""roll"":    [[0, 0], [0.4, -9], [0.8, 1.5], [1, 0]],
         ""pitch"":   [[0, 0], [0.65, 3], [1, 0]]
       },
@@ -343,11 +391,11 @@ public static class CurveTransition
       ""duration"": 0.6,
       ""blend"": {
         ""pitch"":   [[0, 0], [0.3, 0.3], [0.72, 1.04], [1, 1]],
-        ""up"":      [[0, 0], [0.45, 0.6], [1, 1]]
+        ""forward"": [[0, 0], [0.45, 0.6], [1, 1]]
       },
       ""arc"": {
-        ""forward"": [[0, 0], [0.4, -0.035], [1, 0]],
-        ""up"":      [[0, 0], [0.35, -0.015], [1, 0]],
+        ""up"":      [[0, 0], [0.4, -0.035], [1, 0]],
+        ""forward"": [[0, 0], [0.35, 0.015], [1, 0]],
         ""roll"":    [[0, 0], [0.45, 7], [0.85, -1], [1, 0]]
       },
       ""ads"": [[0, 0], [0.45, 0.12], [0.8, 0.8], [1, 1]]
@@ -359,7 +407,7 @@ public static class CurveTransition
       },
       ""arc"": {
         ""pitch"":   [[0, 0], [0.4, -2.5], [1, 0]],
-        ""forward"": [[0, 0], [0.4, -0.03], [1, 0]]
+        ""up"":      [[0, 0], [0.4, -0.03], [1, 0]]
       },
       ""ads"": [[0, 0], [0.35, 0.15], [0.75, 0.85], [1, 1]]
     },
@@ -367,11 +415,11 @@ public static class CurveTransition
       ""duration"": 0.5,
       ""blend"": {
         ""pitch"":   [[0, 0], [0.25, 0.1], [0.7, 1.05], [1, 1]],
-        ""up"":      [[0, 0], [0.5, 0.7], [1, 1]],
-        ""forward"": [[0, 0], [0.4, 0.6], [1, 1]]
+        ""forward"": [[0, 0], [0.5, 0.7], [1, 1]],
+        ""up"":      [[0, 0], [0.4, 0.6], [1, 1]]
       },
       ""arc"": {
-        ""forward"": [[0, 0], [0.3, -0.03], [1, 0]],
+        ""up"":      [[0, 0], [0.3, -0.03], [1, 0]],
         ""roll"":    [[0, 0], [0.45, 7], [0.85, -1], [1, 0]]
       }
     },
@@ -381,8 +429,8 @@ public static class CurveTransition
         ""pitch"":   [[0, 0], [0.3, 0.25], [0.75, 1.04], [1, 1]]
       },
       ""arc"": {
-        ""forward"": [[0, 0], [0.3, -0.035], [1, 0]],
-        ""up"":      [[0, 0], [0.25, 0.01], [1, 0]],
+        ""up"":      [[0, 0], [0.3, -0.035], [1, 0]],
+        ""forward"": [[0, 0], [0.25, -0.01], [1, 0]],
         ""roll"":    [[0, 0], [0.5, -6], [1, 0]]
       }
     },
@@ -392,38 +440,38 @@ public static class CurveTransition
         ""roll"":    [[0, 0], [0.3, 0.2], [0.75, 1.06], [1, 1]]
       },
       ""arc"": {
-        ""forward"": [[0, 0], [0.35, -0.02], [1, 0]]
+        ""up"":      [[0, 0], [0.35, -0.02], [1, 0]]
       }
     },
     ""Tucked"": {
       ""duration"": 0.4,
       ""blend"": {
-        ""forward"": [[0, 0], [0.3, 0.45], [0.75, 1.04], [1, 1]],
+        ""up"":      [[0, 0], [0.3, 0.45], [0.75, 1.04], [1, 1]],
         ""yaw"":     [[0, 0], [0.4, 0.3], [1, 1]],
         ""pitch"":   [[0, 0], [0.5, 0.6], [1, 1]]
       },
       ""arc"": {
-        ""up"":   [[0, 0], [0.4, 0.015], [1, 0]],
+        ""forward"": [[0, 0], [0.4, -0.015], [1, 0]],
         ""roll"": [[0, 0], [0.45, -5], [1, 0]]
       }
     },
     ""Tucked>Aim"": {
       ""duration"": 0.5,
       ""blend"": {
-        ""forward"": [[0, 0], [0.35, 0.35], [0.8, 1.02], [1, 1]],
+        ""up"":      [[0, 0], [0.35, 0.35], [0.8, 1.02], [1, 1]],
         ""yaw"":     [[0, 0], [0.3, 0.4], [0.75, 1], [1, 1]],
         ""pitch"":   [[0, 0], [0.5, 0.7], [1, 1]]
       },
       ""arc"": {
         ""roll"":  [[0, 0], [0.4, 6], [0.85, -1], [1, 0]],
-        ""up"":    [[0, 0], [0.45, 0.01], [1, 0]]
+        ""forward"": [[0, 0], [0.45, -0.01], [1, 0]]
       },
       ""ads"": [[0, 0], [0.4, 0.1], [0.8, 0.85], [1, 1]]
     },
     ""Aim>Tucked"": {
       ""duration"": 0.4,
       ""blend"": {
-        ""forward"": [[0, 0], [0.25, 0.4], [0.7, 1.04], [1, 1]],
+        ""up"":      [[0, 0], [0.25, 0.4], [0.7, 1.04], [1, 1]],
         ""yaw"":     [[0, 0], [0.5, 0.5], [1, 1]]
       },
       ""arc"": {
@@ -434,7 +482,7 @@ public static class CurveTransition
       ""duration"": 0.4,
       ""arc"": {
         ""pitch"":   [[0, 0], [0.4, -3], [1, 0]],
-        ""forward"": [[0, 0], [0.4, -0.02], [1, 0]]
+        ""up"":      [[0, 0], [0.4, -0.02], [1, 0]]
       },
       ""ads"": [[0, 0], [0.3, 0.2], [1, 1]]
     }
