@@ -7,6 +7,9 @@
   - The weapon stays ready for 3 seconds (*First Shot Ready Hold*).
   - In any other stance (Tucked, Canted, Default) or while aiming, the first press shoots right away, without waiting for the weapon to move.
 
+### Changed
+- **New defaults:** ADS Transition Speed 1.5 -> 1.25, Wiggle Amount 0.5 -> 0.75. Settings you already have are kept.
+
 ### Fixed
 - **Offset Up and Offset Forward now do what their names say.** Before, "Offset Up" moved the weapon toward or away from you and "Offset Forward" moved it up or down. The same was true for the ADS kicks and the `up` / `forward` curves in `shwng.autostances.curves.json`.
   - Your settings and curves file are converted automatically on the first start: the weapon moves exactly as before, only the values move to the right slider.
