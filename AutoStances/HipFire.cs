@@ -75,7 +75,8 @@ public static class HipFire
             return true;
 
         float now = Time.time;
-        if (Settings.FirstShotReadies.Value && !Readied(now) && NeedsReadying() && !WeaponActivity.IsBusy(fc, now))
+        if (Settings.FirstShotReadies.Value && !Readied(now) && !WeaponActivity.IsBusy(fc, now) &&
+            (NeedsReadying() || ReadyTriggers.OnFirstPress(now))) // other stances: 'First Shot Readies In Every Stance'
         {
             _readiedFor = fc;
             _readiedAt = now;

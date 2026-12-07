@@ -72,13 +72,13 @@ public static class Sensors
         return true;
     }
 
-    private static Vector3 AimPoint(Player p)
+    internal static Vector3 AimPoint(Player p)
     {
         var spine = p.PlayerBones?.Spine3?.Original;
         return spine != null ? spine.position : p.Position + Vector3.up * 1.4f;
     }
 
-    private static bool IsHostile(Player p, Player me)
+    internal static bool IsHostile(Player p, Player me)
     {
         try
         {

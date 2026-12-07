@@ -104,6 +104,11 @@ public static class StanceDirector
     private static float _lastAimTime = -999f;
     private static bool _wasAiming;
 
+    /// <summary>Time of the last shot fired without aiming.</summary>
+    public static float LastHipShotTime => _lastHipShotTime;
+    /// <summary>The "enemy ahead" rule is holding Canted right now.</summary>
+    public static bool EnemyRuleActive(float now) => Settings.CantedOnEnemy.Value && now - _lastEnemyTime < Settings.EnemyHoldTime.Value;
+
     private static Stance _candidate = Stance.Default;
     private static float _candidateSince;
 
@@ -291,6 +296,13 @@ public static class StanceDirector
 
         Transform cam = pwa.HandsContainer.CameraTransform;
         if (cam == null && Camera.main != null) cam = Camera.main.transform;
+
+        // 4b) Ready triggers: closed door, doorway, enemy about to cross the screen circle, peek.
+        if (ReadyTriggers.Tick(player, cam, now))
+        {
+            _enemyNow = true; // same short hold as the enemy rule
+            return HipFireStance;
+        }
 
         // 5) Enemy close and near the screen center: canted (held for a moment after it leaves)
         if (Settings.CantedOnEnemy.Value)
@@ -588,6 +600,7 @@ public static class StanceDirector
         _lastTightTime = -999f;
         WeaponDevices.Reset();
         Sensors.Reset();
+        ReadyTriggers.Reset();
         SpaceSensor.Reset();
         CurveTransition.Reset();
         _aimStartTime = -1f;

@@ -351,6 +351,9 @@ public static class Settings
 
         // ---------- Animation event kicks ----------
         EventKicks.Bind(cfg, ref o);
+
+        // ---------- Ready triggers ----------
+        ReadyTriggers.Bind(cfg, ref o);
     }
 
     // ---------- helpers ----------

@@ -24,6 +24,9 @@ static class Program
         FovClampMethodIsFound();
         TightSpaceScenes();
         RingBudgetIsTimeBased();
+        ViewOpeningScenes();
+        ApproachPathScenes();
+        DoorwayScenes();
 
         Console.WriteLine(failures == 0 ? "ALL PASSED" : $"{failures} FAILED");
         return failures;
@@ -166,6 +169,84 @@ static class Program
         b.Next(Vector3.zero, 0.016f, 9, 0.15f, 0.75f, false);
         int hitch = b.Next(new Vector3(5f, 0f, 0f), 1f, 9, 0.15f, 0.75f, false);
         Check($"ring budget: 1 s hitch casts {hitch} rays", hitch == 9);
+    }
+
+    // ---------- ReadyTriggers ----------
+    // Feeds a timeline (until seconds, ray meters, camera turn deg/s) at 20 samples/s; returns when it fired (-1 = never).
+    static float RunView(params (float until, float dist, float turnPerSec)[] timeline)
+        => RunViewCount(out _, timeline);
+
+    static float RunViewCount(out int fires, params (float until, float dist, float turnPerSec)[] timeline)
+    {
+        var v = new ViewOpening();
+        float t = 0f, first = -1f;
+        fires = 0;
+        foreach (var (until, dist, turn) in timeline)
+            for (; t < until - 1e-4f; t += 0.05f)
+                if (v.Feed(dist, 0.05f, turn * 0.05f, 5f, 0.3f, 8f, 25f))
+                {
+                    fires++;
+                    if (first < 0f) first = t;
+                }
+        return first;
+    }
+
+    static void ViewOpeningScenes()
+    {
+        float f = RunView((0.5f, 1.2f, 0f), (1.5f, 20f, 0f));
+        Check($"peek: 0.5 s at a corner 1.2 m, step out, 20 m -> fires at {f:0.00} s", f >= 0.5f && f < 0.65f);
+        f = RunView((0.5f, 1.2f, 10f), (1.5f, 20f, 10f));
+        Check($"peek: same while turning slowly 10 deg/s -> {f:0.00}", f >= 0.5f && f < 0.65f);
+        f = RunView((0.15f, 1.2f, 0f), (1.5f, 20f, 0f));
+        Check($"peek: corner only 0.15 s -> {f:0.00} (no)", f < 0f);
+        f = RunView((1f, 1.2f, 200f), (1.5f, 20f, 200f));
+        Check($"looking around: turning 200 deg/s from wall to open -> {f:0.00} (no)", f < 0f);
+        f = RunView((3f, 30f, 0f));
+        Check($"open all along -> {f:0.00} (no)", f < 0f);
+        f = RunView((0.5f, 1.2f, 0f), (0.55f, 20f, 0f), (1.5f, 1.2f, 0f));
+        Check($"one ray slips through a gap -> {f:0.00} (no)", f < 0f);
+        f = RunView((0.5f, 1.2f, 0f), (1.5f, 7f, 0f));
+        Check($"corner to 7 m (under Peek Open Distance) -> {f:0.00} (no)", f < 0f);
+        f = RunView((0.5f, 4f, 0f), (1.5f, 9f, 0f));
+        Check($"wall 4 m to 9 m (not 2.5x farther) -> {f:0.00} (no)", f < 0f);
+        f = RunView((0.5f, 1.2f, 0f), (1.5f, 1.2f, 0f), (1.6f, 9f, 0f), (3f, 20f, 0f));
+        Check($"corner, then a few far samples, then open -> {f:0.00}", f >= 1.5f && f < 1.65f);
+        f = RunView((0.5f, 1.2f, 0f), (1.3f, 20f, 0f), (2f, 20f, 0f));
+        Check($"opening after 0.6 s grace still counts once -> {f:0.00}", f >= 0.5f && f < 0.65f);
+        RunViewCount(out int n, (0.5f, 1.2f, 0f), (2f, 20f, 0f));
+        Check($"staying open fires {n} time(s)", n == 1);
+        RunViewCount(out n, (0.5f, 1.2f, 0f), (1f, 20f, 0f), (1.5f, 1.2f, 0f), (2.5f, 20f, 0f));
+        Check($"peek, back to cover, peek again -> fires {n} times", n == 2);
+    }
+
+    static void DoorwayScenes()
+    {
+        // here, at, beyond, beyondClear (widths in meters; 4 = no wall within 2 m each side)
+        Check("doorway: room -> 0.9 m door -> room", DoorwayMath.IsDoorway(4f, 0.9f, 4f, true, 1.6f));
+        Check("doorway: corridor 1.2 m -> door -> room (beyond wider)", DoorwayMath.IsDoorway(1.2f, 0.9f, 4f, true, 1.6f));
+        Check("doorway: room -> corridor mouth 1.3 m", DoorwayMath.IsDoorway(4f, 1.3f, 1.3f, true, 1.6f));
+        Check("doorway: walking down a 1.2 m corridor (no)", !DoorwayMath.IsDoorway(1.2f, 1.2f, 1.2f, true, 1.6f));
+        Check("doorway: wall right behind the gap, closet / niche (no)", !DoorwayMath.IsDoorway(4f, 0.9f, 0f, false, 1.6f));
+        Check("doorway: 0.3 m gap between props (no)", !DoorwayMath.IsDoorway(4f, 0.3f, 4f, true, 1.6f));
+        Check("doorway: 2.5 m wide opening (no)", !DoorwayMath.IsDoorway(4f, 2.5f, 4f, true, 1.6f));
+        Check("doorway: open street (no)", !DoorwayMath.IsDoorway(4f, 4f, 4f, true, 1.6f));
+    }
+
+    static void ApproachPathScenes()
+    {
+        Vector3 eye = new(0f, 1.6f, 0f), fwd = Vector3.forward;
+        float minCos = Mathf.Cos(12f * Mathf.Deg2Rad);
+        // Runs across the view 10 m ahead, from 4 m to the left, 5 m/s.
+        bool a = ApproachMath.PathEntersCircle(eye, fwd, new(-4f, 1.4f, 10f), new(5f, 0f, 0f), 25f, minCos, 1.5f, 0.15f, 0, out var p);
+        Check($"approach: runs across 10 m ahead -> {a} at x {p.x:0.0}", a && Mathf.Abs(p.x) < 2.2f);
+        a = ApproachMath.PathEntersCircle(eye, fwd, new(-4f, 1.4f, 10f), new(-5f, 0f, 0f), 25f, minCos, 1.5f, 0.15f, 0, out _);
+        Check($"approach: runs away to the side -> {a} (no)", !a);
+        a = ApproachMath.PathEntersCircle(eye, fwd, new(-20f, 1.4f, 10f), new(5f, 0f, 0f), 25f, minCos, 1.5f, 0.15f, 0, out _);
+        Check($"approach: too far to reach the circle in 1.5 s -> {a} (no)", !a);
+        a = ApproachMath.PathEntersCircle(eye, fwd, new(0f, 1.4f, -10f), new(0f, 0f, 5f), 25f, minCos, 1.5f, 0.15f, 0, out _);
+        Check($"approach: comes from behind, still behind in 1.5 s -> {a} (no)", !a);
+        a = ApproachMath.PathEntersCircle(eye, fwd, new(-4f, 1.4f, 10f), new(5f, 0f, 0f), 25f, minCos, 1.5f, 0.15f, 1, out var p2);
+        Check($"approach: second point in the circle is later on the path (x {p.x:0.0} -> {p2.x:0.0})", a && p2.x > p.x);
     }
 
     static void Check(string name, bool ok)

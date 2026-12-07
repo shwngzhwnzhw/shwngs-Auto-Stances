@@ -32,7 +32,7 @@ public MyPatch() : base(Plugin.PatchId(nameof(MyPatch))) { }
 dotnet run --project ..\AutoStances.Tests
 ```
 
-Covers spring FPS independence, the FOV clamp lookup, the tight-space scoring scenes and the tight-space ray budget (`RingBudget`).
+Covers spring FPS independence, the FOV clamp lookup, the tight-space scoring scenes, the tight-space ray budget (`RingBudget`) and the ready-trigger math (peek, approaching enemy path, doorway).
 
 ## Code layout
 
@@ -47,6 +47,7 @@ Covers spring FPS independence, the FOV clamp lookup, the tight-space scoring sc
 | `SpaceSensor.cs`, `SpaceScore.cs` | Tight-space ring of rays + pure scoring and ray budget (`RingBudget`) |
 | `WeaponActivity.cs` | Reload / inspect / malfunction detection |
 | `WeaponDevices.cs` | Flashlight / laser on |
+| `ReadyTriggers.cs`, `ReadyMath.cs` | Ready triggers (closed door, doorway, approaching enemy, peek, first press in every stance) + their pure math |
 | `HipFire.cs` | Holds the first hip shot until the weapon is in its hip-fire stance |
 | `TacSprint.cs` | Compact sprint animation in high ready |
 | `EventKicks.cs` | Optional spring kicks on weapon animation events |
@@ -70,5 +71,6 @@ From the decompiled `ProceduralWeaponAnimation` (`WeaponRootAnim.localPosition =
 - Tight-space rays run on a time budget (`RingBudget`): the ring refreshes in "Ring Refresh Time" (0.075 s) while moving, in 0.75 s while standing still (within 10 cm of the last full ring) or aiming; a full ring is cast at once when aiming ends.
 - Cached weapon data (`WeaponDevices`, `TacSprint` stats) refreshes on weapon change, on the `ModChanged` / `FoldOn` / `FoldOff` / `MagIn` animation events, and every 3 s as a fallback.
 - Measuring in game: F12 > advanced > "3. Debug" > "Log Performance". Every 10 s a `perf ...` line goes to `BepInEx\LogOutput.log` (Tick average / max and tight-space ray cost, in microseconds).
+- Ready triggers (only while no higher rule decides): doorway probes ~13 rays every 0.1 s while walking, peek 1 sphere cast every 0.05 s, approaching enemy pure math every 0.1 s plus at most 2 linecasts for a fast enemy whose path enters the circle, door is a field read. Log strings are only built when "Log Ready Triggers" is on.
 - `Plugin.Update` backs off for 2 s after 5 quick `Tick` exceptions.
 - Hot paths: no LINQ, no string building, no 3+ argument `Mathf.Max` / `Min`.

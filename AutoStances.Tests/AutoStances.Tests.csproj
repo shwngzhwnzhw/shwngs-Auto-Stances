@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="..\AutoStances\DampedSpring.cs" Link="DampedSpring.cs" />
     <Compile Include="..\AutoStances\SpaceScore.cs" Link="SpaceScore.cs" />
+    <Compile Include="..\AutoStances\ReadyMath.cs" Link="ReadyMath.cs" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" />
     <Reference Include="Assembly-CSharp" HintPath="$(ManagedDir)\Assembly-CSharp.dll" Private="False" />
   </ItemGroup>

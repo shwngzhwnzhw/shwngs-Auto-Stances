@@ -6,6 +6,12 @@
 - **First Shot Readies Weapon** (on by default, advanced settings): pressing fire without aiming while in High Ready or Low Ready no longer shoots. It only brings the weapon into its hip-fire stance (Canted, Tucked or Default, whichever fits), and the next press shoots.
   - The weapon stays ready for 3 seconds (*First Shot Ready Hold*).
   - In any other stance (Tucked, Canted, Default) or while aiming, the first press shoots right away, without waiting for the weapon to move.
+- **Ready Triggers** (on by default, advanced settings, *10. Ready Triggers*): the weapon comes up into its hip-fire stance (Canted, Tucked or Default) a moment before a fight can start, and stays there for Hip Fire Hold seconds:
+  - **Closed door:** while you look at a closed door (its action menu is up) and while it opens.
+  - **Doorway:** while you walk into a door opening (open door, empty door frame, corridor mouth into a room). Walking down a narrow corridor doesn't count.
+  - **Approaching enemy:** a running enemy's path is about to cross the enemy screen circle, with a clear view. Works with any bot AI (it uses the enemy's movement, not its brain).
+  - **Peek:** the view straight ahead was blocked by a nearby corner or wall, then suddenly opens up while you step or lean out. Looking around doesn't count.
+  - **First Shot Readies In Every Stance:** with First Shot Readies Weapon on, the first press readies the weapon in every stance. If it is already ready, the weapon seats into the shoulder instead. After a ready trigger or with an enemy ahead, the first press shoots.
 
 ### Changed
 - **New defaults:** ADS Transition Speed 1.5 -> 1.25, Wiggle Amount 0.5 -> 0.75. Settings you already have are kept.
