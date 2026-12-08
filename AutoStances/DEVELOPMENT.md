@@ -63,7 +63,7 @@ From the decompiled `ProceduralWeaponAnimation` (`WeaponRootAnim.localPosition =
 | `HandsPosition` | + = right | + = **back** (toward the shooter) | + = **up** |
 
 - **Settings and curves:** use (pitch, yaw, roll) and (right, up, forward) with their plain meaning. `PoseConfig.Rotation` and `Settings.SpringPosition` convert to the spring order: `(right, -forward, up)`.
-- **Before 1.0.2:** "Up" drove spring Y and "Forward" drove spring Z. `Settings.MigratePositionAxes` (cfg without `Position Axes Version`) and `CurveTransition.MigrateAxes` (curves file without `"axes": 2`) convert old values once, keeping the motion.
+- **Before 1.1.0:** "Up" drove spring Y and "Forward" drove spring Z. `Settings.MigratePositionAxes` (cfg without `Position Axes Version`) and `CurveTransition.MigrateAxes` (curves file without `"axes": 2`) convert old values once, keeping the motion.
 
 ## Performance notes
 
