@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
 ### Changed
 - **ADS Transition Speed now also sets the speed of stance changes** (High Ready, Low Ready, Canted, Tucked), not only going into and out of ADS. At 1 stance changes are as before; the default 1.25 makes them a bit faster.
