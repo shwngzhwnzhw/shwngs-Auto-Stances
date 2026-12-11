@@ -351,7 +351,7 @@ public static class StanceDirector
         // Going into / out of ADS get their own kicks in Tick, so no stance kick then (no double kick).
         if (!aiming && !_wasAiming)
         {
-            float w = Settings.WiggleAmount.Value;
+            float w = Settings.WiggleAmount.Value * Settings.AdsTransitionSpeed.Value; // stiffer springs need more velocity for the same swing
             _rotSpring.AddImpulse(new Vector3(Settings.KickPitch.Value, Settings.KickRoll.Value, Settings.KickYaw.Value) * w);
             _posSpring.AddImpulse(Settings.SpringPosition(0f, Settings.KickUp.Value, Settings.KickForward.Value) * w);
         }
@@ -401,9 +401,11 @@ public static class StanceDirector
         // ADS Transition Speed scales the ADS springs together with the ...>Aim curve, so the shape stays the same.
         // (ADS Exit Speed while leaving.)
         float adsSpeed = aiming ? Settings.AdsTransitionSpeed.Value : Settings.ExitSpeed;
-        float posF = (ads ? Settings.AdsPosFrequency.Value * adsSpeed : Settings.StancePosFrequency.Value) * weightScale;
+        // Stance to stance uses the same slider (curve duration in CurveTransition.Start, springs here).
+        float stanceSpeed = Settings.AdsTransitionSpeed.Value;
+        float posF = (ads ? Settings.AdsPosFrequency.Value * adsSpeed : Settings.StancePosFrequency.Value * stanceSpeed) * weightScale;
         float posZ = Wiggle(ads ? Settings.AdsPosDamping.Value : Settings.StancePosDamping.Value);
-        float rotF = (ads ? Settings.AdsRotFrequency.Value * adsSpeed : Settings.StanceRotFrequency.Value) * weightScale;
+        float rotF = (ads ? Settings.AdsRotFrequency.Value * adsSpeed : Settings.StanceRotFrequency.Value * stanceSpeed) * weightScale;
         float rotZ = Wiggle(ads ? Settings.AdsRotDamping.Value : Settings.StanceRotDamping.Value);
 
         _posSpring.Step(targetPos, posF, posZ, dt);

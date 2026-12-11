@@ -38,7 +38,7 @@ Open the Configuration Manager (F12 in SPT):
 
 Shown by default:
 - **Use Default Stance Too**: lets the vanilla pose be used for hip fire (and with a light/laser on) instead of Canted.
-- **ADS Transition Speed**: speed of the whole move into ADS, keeping its shape.
+- **ADS Transition Speed**: speed of every weapon move, keeping its shape: into and out of ADS, and between stances.
 - **Wiggle Amount**: one slider for how much the weapon bounces on stance changes and going in/out of ADS. 0 = smooth, no bounce. 0.75 = default. 2 = very springy.
 
 Everything else (stance poses, springs, ADS timing, sensors, camera/FOV) is under **Show advanced settings**, in its own category. All of it applies live.

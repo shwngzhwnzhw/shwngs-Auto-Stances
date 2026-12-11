@@ -269,7 +269,7 @@ public static class Settings
         // ---------- ADS ----------
         AdsWeaponToCamera = Bool(cfg, SecAds, "Weapon Comes To Camera", true, "On ADS the weapon is brought up to the eye instead of the camera moving to the sight. Uses the ADS Position spring", ref o);
         AdsTransitionSpeed = cfg.Bind(SecAds, "ADS Transition Speed", 1.25f, new ConfigDescription(
-            "Speed of the whole move into AND out of ADS, keeping its shape: scales the ADS curves and ADS springs together (going out is further scaled by the advanced ADS Exit Speed). 2 = twice as fast, 0.5 = half speed",
+            "Speed of every weapon move, keeping its shape: into and out of ADS and between stances. Scales the transition curves and springs together (going out of ADS is further scaled by the advanced ADS Exit Speed). 2 = twice as fast, 0.5 = half speed",
             new AcceptableValueRange<float>(0.25f, 3f), BasicAttr(ref o)));
         AdsZoomAfterAds = Bool(cfg, SecAds, "Zoom After ADS", true, "Hold the game's sight zoom (FOV change) until our ADS move has arrived, then zoom", ref o);
         AdsZoomStart = Float(cfg, SecAds, "Zoom Start", 1f, 0.3f, 1f, "How far the ADS move must be (0-1) before the zoom starts. 1 = after it has fully arrived, lower = overlap a little", ref o);

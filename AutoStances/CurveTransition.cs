@@ -125,6 +125,8 @@ public static class CurveTransition
             scale /= Mathf.Max(0.05f, Settings.AdsTransitionSpeed.Value);
         if (from == Aim)
             scale /= Mathf.Max(0.05f, Settings.ExitSpeed);
+        if (!_toAds && from != Aim)
+            scale /= Mathf.Max(0.05f, Settings.AdsTransitionSpeed.Value); // stance to stance: same slider
         _duration = Mathf.Max(0.01f, (_active?.Duration ?? 0.3f) * scale / Mathf.Max(weightScale, 0.1f));
     }
 
